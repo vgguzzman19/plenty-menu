@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Plenty
 
-## Getting Started
+Landing page de **Plenty**, healthy brunch & lunch en Platja d'Aro (Costa Brava).
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router) + React 19 + TypeScript
+- GSAP + ScrollTrigger para el recorrido de scroll (cargado solo en el cliente)
+- CSS propio con tokens, fuentes Fraunces e Inter autoalojadas en `public/fonts`
+- Playwright + axe-core para verificación visual y WCAG 2.2
+
+## Desarrollo
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev       # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Verificación
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npx playwright install chromium
+node scripts/verify.mjs        # escritorio, portátil, móvil, movimiento reducido, axe
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Las capturas se escriben en `shots/` (no versionado).
 
-## Learn More
+## Despliegue (Dokploy + Nixpacks + Traefik)
 
-To learn more about Next.js, take a look at the following resources:
+- Build automático con Nixpacks (`nixpacks.toml`, Node 22).
+- Arranque: `npm run start -- -p 3000` (puerto interno 3000).
+- Traefik publica el dominio configurado en Dokploy con certificado de Let's Encrypt.
+- Auto-deploy: Dokploy escucha los pushes a `Main` en GitHub.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Contenido pendiente del cliente
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Fotografías reales del local, los platos y el equipo. Las actuales son imágenes de
+  apoyo de Unsplash y se declaran como tales en el informe de entrega.
+- Horarios y precios definitivos. Los impresos ahora llevan `data-assumed` y deben
+  sustituirse por los reales.
+- Dirección exacta (calle). Se muestra solo el municipio y la comarca.
+- Canal de reservas definitivo: hoy los botones abren el Instagram del brief.
