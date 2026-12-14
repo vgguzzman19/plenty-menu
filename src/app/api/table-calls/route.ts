@@ -67,8 +67,21 @@ export async function POST(req: NextRequest) {
   const callType: TableCallType = type === "bill" ? "bill" : "order";
 
   // Modo prueba (contraseña de TEST_CALL_PASSWORD): se salta la ubicación
-  const isTest = testPassword !== undefined && checkTestPassword(clientIp(req.headers), testPassword) === "ok";
-  if (!isTest) {
+  // Si llega una contraseña y no vale, se dice claramente (antes caía en la
+  // comprobación de ubicación y el móvil mostraba un error de ubicación).
+  const isTest = testPassword !== undefined;
+  if (isTest) {
+    const result = checkTestPassword(clientIp(req.headers), testPassword);
+    if (result !== "ok") {
+      const error =
+        result === "locked"
+          ? "Demasiados intentos. Espera unos minutos."
+          : result === "disabled"
+            ? "Modo prueba no configurado en el servidor."
+            : "Contraseña de prueba incorrecta";
+      return NextResponse.json({ error, code: `test_${result}` }, { status: result === "locked" ? 429 : 401 });
+    }
+  } else {
     const reading = { lat: Number(lat), lng: Number(lng), accuracy: Number(accuracy) };
     if (!Number.isFinite(reading.lat) || !Number.isFinite(reading.lng)) {
       return NextResponse.json({ error: "Ubicación requerida", code: "location_required" }, { status: 400 });

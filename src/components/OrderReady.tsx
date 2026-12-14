@@ -242,6 +242,15 @@ export default function OrderReady({ lang, note = [], onNoteSent }: { lang: Lang
     setStatus("modal");
   };
 
+  /* Test mode without sharing location: straight to the table sheet with the password box open */
+  const openTest = () => {
+    setGeo({ state: "unavailable" });
+    setTestOpen(true);
+    setTestError("");
+    geoRef.current?.close();
+    setStatus("modal");
+  };
+
   async function unlockTest(e: React.FormEvent) {
     e.preventDefault();
     if (!testInput) return;
@@ -334,6 +343,18 @@ export default function OrderReady({ lang, note = [], onNoteSent }: { lang: Lang
         const d = await res.json().catch(() => ({}));
         if (d.code === "too_far") {
           setGeo({ state: "far" });
+          setStatus("modal");
+          return;
+        }
+        if (typeof d.code === "string" && d.code.startsWith("test_")) {
+          // The saved test password no longer works: ask for it again
+          setTestPassword(null);
+          try {
+            sessionStorage.removeItem(TEST_KEY);
+          } catch {}
+          setGeo({ state: "unavailable" });
+          setTestOpen(true);
+          setTestError(d.error || "Contraseña incorrecta");
           setStatus("modal");
           return;
         }
@@ -433,6 +454,9 @@ export default function OrderReady({ lang, note = [], onNoteSent }: { lang: Lang
               {t.geoAskLater}
             </button>
           </div>
+          <button type="button" className="link dlg__small" onClick={openTest}>
+            <Key /> Modo prueba
+          </button>
         </div>
       </dialog>
 
