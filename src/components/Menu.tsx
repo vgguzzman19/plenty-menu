@@ -14,6 +14,7 @@ import type { Category, Product } from "@/lib/types";
 import { AllergenIcon, FilterIcon } from "./icons";
 import Marquee from "./Marquee";
 import OrderReady, { CALL_EVENT } from "./OrderReady";
+import { NOTE_MAX, cleanOption, isExtrasCat, lineKey, optionCatIds } from "@/lib/lines";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -51,8 +52,14 @@ function jsonStore<T>(key: string, empty: T, valid: (v: unknown) => v is T) {
   };
 }
 
+/** A line of the nota: a dish, how many, and how the guest wants it. */
+type Line = { productId: number; qty: number; extras: number[]; options: number[]; note: string };
 type Picks = Record<string, number>;
-const notaStore = jsonStore<Picks>("plenty-nota-v3", {}, (v): v is Picks => !!v && typeof v === "object" && !Array.isArray(v));
+const isLine = (l: unknown): l is Line =>
+  !!l && typeof l === "object" && Number.isInteger((l as Line).productId) && Number.isInteger((l as Line).qty) &&
+  Array.isArray((l as Line).extras) && Array.isArray((l as Line).options) && typeof (l as Line).note === "string";
+const notaStore = jsonStore<Line[]>("plenty-nota-v4", [], (v): v is Line[] => Array.isArray(v) && v.every(isLine));
+const NO_LINES: Line[] = [];
 const filterStore = jsonStore<string[]>("plenty-allergen-filters", [], (v): v is string[] => Array.isArray(v));
 
 type Props = { categories: Category[]; products: Product[] };
@@ -71,18 +78,20 @@ export default function Menu({ categories: initialCategories, products: initialP
 
   const [categories, setCategories] = useState(() => [...initialCategories].sort(byOrder));
   const [products, setProducts] = useState(() => [...initialProducts].sort(byOrder));
-  const picks = useSyncExternalStore(notaStore.subscribe, notaStore.get, notaStore.empty);
+  const nota = useSyncExternalStore(notaStore.subscribe, notaStore.get, () => NO_LINES);
   const excluded = useSyncExternalStore(filterStore.subscribe, filterStore.get, filterStore.empty);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
   const [detailId, setDetailId] = useState<number | null>(null);
+  const [customId, setCustomId] = useState<number | null>(null);
   const [bump, setBump] = useState(0);
 
   const slipRef = useRef<HTMLButtonElement>(null);
   const notaRef = useRef<HTMLDialogElement>(null);
   const detailRef = useRef<HTMLDialogElement>(null);
+  const customRef = useRef<HTMLDialogElement>(null);
   const filterRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const viewed = useRef(new Set<number>());
@@ -236,21 +245,58 @@ export default function Menu({ categories: initialCategories, products: initialP
         );
     });
   };
-  const add = (id: number, n: number, from?: HTMLElement) => {
-    const p = notaStore.get();
-    const key = String(id);
-    const next = { ...p, [key]: Math.max(0, (p[key] || 0) + n) };
-    if (!next[key]) delete next[key];
-    notaStore.set(next);
-    if (n > 0) {
-      setBump((b) => b + 1);
-      if (from) fly(from);
-    }
+  /* Extras (paid) and options (free) a dish can carry, straight from the carta */
+  const extrasCats = new Set(categories.filter(isExtrasCat).map((c) => c.id));
+  const optionCats = optionCatIds(categories, products);
+  const extraList = products.filter((p) => extrasCats.has(p.categoryId) && p.available && p.price > 0);
+  const optionList = products.filter((p) => optionCats.has(p.categoryId) && p.available);
+  const customizable = (p: Product) =>
+    foodIds.has(p.categoryId) && !extrasCats.has(p.categoryId) && !optionCats.has(p.categoryId) && p.price > 0 && (extraList.length > 0 || optionList.length > 0);
+
+  const addLine = (line: Line, from?: HTMLElement) => {
+    const all = notaStore.get();
+    const key = lineKey(line);
+    const at = all.findIndex((l) => lineKey(l) === key);
+    notaStore.set(at === -1 ? [...all, line] : all.map((l, i) => (i === at ? { ...l, qty: l.qty + line.qty } : l)));
+    setBump((b) => b + 1);
+    if (from) fly(from);
   };
+  // Adding a dish that can carry extras asks how first; taking one away removes the last one added.
+  const add = (id: number, n: number, from?: HTMLElement) => {
+    const p = products.find((x) => x.id === id);
+    if (n > 0) {
+      if (p && customizable(p)) setCustomId(id);
+      else addLine({ productId: id, qty: n, extras: [], options: [], note: "" }, from);
+      return;
+    }
+    const all = notaStore.get();
+    let at = -1;
+    all.forEach((l, i) => l.productId === id && (at = i));
+    if (at === -1) return;
+    notaStore.set(all.flatMap((l, i) => (i !== at ? [l] : l.qty > 1 ? [{ ...l, qty: l.qty - 1 }] : [])));
+  };
+  const changeLine = (i: number, n: number) =>
+    notaStore.set(notaStore.get().flatMap((l, j) => (j !== i ? [l] : l.qty + n > 0 ? [{ ...l, qty: l.qty + n }] : [])));
+
   // Prices always come from the live carta; a dish taken off the carta leaves the nota.
-  const lines = products.filter((p) => picks[p.id] && p.price > 0);
-  const count = lines.reduce((n, p) => n + picks[p.id], 0);
-  const total = lines.reduce((sum, p) => sum + picks[p.id] * p.price, 0);
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const lines = nota.flatMap((l, i) => {
+    const p = byId.get(l.productId);
+    if (!p || p.price <= 0) return [];
+    const extras = l.extras.map((id) => byId.get(id)).filter((x): x is Product => !!x && x.price > 0);
+    const options = l.options.map((id) => byId.get(id)).filter((x): x is Product => !!x);
+    return [{ i, line: l, p, extras, options, unit: p.price + extras.reduce((s2, x) => s2 + x.price, 0) }];
+  });
+  const picks: Picks = {};
+  for (const { p, line } of lines) picks[p.id] = (picks[p.id] || 0) + line.qty;
+  const count = lines.reduce((n, l) => n + l.line.qty, 0);
+  const total = lines.reduce((sum, l) => sum + l.line.qty * l.unit, 0);
+  const custom = products.find((p) => p.id === customId) ?? null;
+  useEffect(() => {
+    const d = customRef.current;
+    if (custom && d && !d.open) d.showModal();
+    if (!custom && d?.open) d.close();
+  }, [custom]);
 
   useEffect(() => {
     if (!count) notaRef.current?.close();
@@ -458,8 +504,8 @@ export default function Menu({ categories: initialCategories, products: initialP
         </div>
         <OrderReady
           lang={lang}
-          note={lines.map((p) => ({ productId: p.id, qty: picks[p.id], price: p.price }))}
-          onNoteSent={() => notaStore.set({})}
+          note={lines.map(({ p, line, unit }) => ({ productId: p.id, qty: line.qty, price: unit, extras: line.extras, options: line.options, note: line.note }))}
+          onNoteSent={() => notaStore.set([])}
         />
       </div>
 
@@ -477,14 +523,27 @@ export default function Menu({ categories: initialCategories, products: initialP
             </button>
           </div>
           <ul className="nota__lines">
-            {lines.map((p) => (
-              <li key={p.id}>
-                <span className="nota__n">{picks[p.id]}×</span>
-                <span className="nota__name">{prodName(p, lang)}</span>
-                <span className="dish__dots" aria-hidden="true" />
-                <span className="nota__price">{euros(p.price * picks[p.id])}</span>
-              </li>
-            ))}
+            {lines.map(({ i, line, p, extras, options, unit }) => {
+              const how = [
+                ...extras.map((x) => `+ ${prodName(x, lang)}`),
+                ...options.map((x) => cleanOption(prodName(x, lang))),
+                ...(line.note ? [`“${line.note}”`] : []),
+              ].join(" · ");
+              return (
+                <li key={i}>
+                  <span className="nota__n">{line.qty}×</span>
+                  <span className="nota__name">
+                    {prodName(p, lang)}
+                    {how && <span className="nota__how">{how}</span>}
+                  </span>
+                  <span className="dish__dots" aria-hidden="true" />
+                  <span className="nota__price">{euros(unit * line.qty)}</span>
+                  <button type="button" className="nota__minus" onClick={() => changeLine(i, -1)} aria-label={s.removeOne(prodName(p, lang))}>
+                    <Minus />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
           <p className="nota__total">
             <span>{s.total}</span>
@@ -505,7 +564,7 @@ export default function Menu({ categories: initialCategories, products: initialP
             <button type="button" className="btn btn--line" onClick={() => notaRef.current?.close()}>
               {s.keepLooking}
             </button>
-            <button type="button" className="link nota__clear" onClick={() => notaStore.set({})}>
+            <button type="button" className="link nota__clear" onClick={() => notaStore.set([])}>
               {s.clearNote}
             </button>
           </div>
@@ -520,6 +579,31 @@ export default function Menu({ categories: initialCategories, products: initialP
         onClose={() => setDetailId(null)}
       >
         {detail && <Detail p={detail} lang={lang} n={picks[detail.id] || 0} add={add} close={() => detailRef.current?.close()} />}
+      </dialog>
+
+      <dialog
+        className="nota sheet-dialog"
+        ref={customRef}
+        aria-labelledby="custom-t"
+        onClick={(e) => e.target === e.currentTarget && customRef.current?.close()}
+        onClose={() => setCustomId(null)}
+      >
+        {custom && (
+          <Custom
+            key={custom.id}
+            p={custom}
+            lang={lang}
+            groups={[
+              ...categories.filter((c) => extrasCats.has(c.id)).map((c) => ({ c, items: extraList.filter((x) => x.categoryId === c.id), paid: true })),
+              ...categories.filter((c) => optionCats.has(c.id)).map((c) => ({ c, items: optionList.filter((x) => x.categoryId === c.id), paid: false })),
+            ].filter((g) => g.items.length > 0)}
+            onAdd={(line, from) => {
+              customRef.current?.close();
+              addLine(line, from);
+            }}
+            close={() => customRef.current?.close()}
+          />
+        )}
       </dialog>
     </>
   );
@@ -717,6 +801,107 @@ function Detail({ p, lang, n, add, close }: { p: Product; lang: Lang; n: number;
             {s.keepLooking}
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** How the guest wants a dish: paid extras, free options and a note for the kitchen. */
+function Custom({
+  p,
+  lang,
+  groups,
+  onAdd,
+  close,
+}: {
+  p: Product;
+  lang: Lang;
+  groups: { c: Category; items: Product[]; paid: boolean }[];
+  onAdd: (line: Line, from?: HTMLElement) => void;
+  close: () => void;
+}) {
+  const s = site[lang];
+  const [picked, setPicked] = useState<number[]>([]);
+  const [note, setNote] = useState("");
+  const toggle = (id: number) => setPicked((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
+  const all = groups.flatMap((g) => g.items);
+  const paid = new Set(groups.filter((g) => g.paid).flatMap((g) => g.items.map((x) => x.id)));
+  const unit = p.price + all.filter((x) => picked.includes(x.id) && paid.has(x.id)).reduce((sum, x) => sum + x.price, 0);
+  return (
+    <div className="nota__paper custom">
+      <div className="nota__head">
+        <h2 id="custom-t" className="dlg__title">
+          {s.customTitle}
+        </h2>
+        <button type="button" className="nota__close" onClick={close} aria-label={s.close}>
+          <Close />
+        </button>
+      </div>
+      <p className="dish__line custom__dish">
+        <span className="dish__name">{prodName(p, lang)}</span>
+        <span className="dish__dots" aria-hidden="true" />
+        <span className="dish__price">{euros(p.price)}</span>
+      </p>
+      <p className="custom__lead">{s.customLead}</p>
+      {groups.map(({ c, items, paid: isPaid }) => (
+        <fieldset key={c.id} className="custom__group">
+          <legend className="detail__label">{catName(c, lang)}</legend>
+          {isPaid ? (
+            <ul className="custom__extras">
+              {items.map((x) => (
+                <li key={x.id}>
+                  <label className="custom__extra">
+                    <input type="checkbox" checked={picked.includes(x.id)} onChange={() => toggle(x.id)} />
+                    <span>{prodName(x, lang)}</span>
+                    <span className="dish__dots" aria-hidden="true" />
+                    <span className="custom__price">+{euros(x.price)}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="custom__chips">
+              {items.map((x) => (
+                <label key={x.id} className="custom__chip">
+                  <input type="checkbox" className="sr-only" checked={picked.includes(x.id)} onChange={() => toggle(x.id)} />
+                  {cleanOption(prodName(x, lang))}
+                </label>
+              ))}
+            </div>
+          )}
+        </fieldset>
+      ))}
+      <label className="detail__label custom__label" htmlFor="custom-note">
+        {s.noteLabel}
+      </label>
+      <textarea
+        id="custom-note"
+        className="field custom__note"
+        rows={2}
+        maxLength={NOTE_MAX}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        placeholder={s.notePlaceholder}
+      />
+      <div className="nota__actions">
+        <button
+          type="button"
+          className="btn"
+          onClick={(e) =>
+            onAdd(
+              {
+                productId: p.id,
+                qty: 1,
+                extras: picked.filter((id) => paid.has(id)).sort((a, b) => a - b),
+                options: picked.filter((id) => !paid.has(id)).sort((a, b) => a - b),
+                note: note.replace(/\s+/g, " ").trim(),
+              },
+              e.currentTarget,
+            )
+          }
+        >
+          {s.addWith(euros(unit))}
+        </button>
       </div>
     </div>
   );

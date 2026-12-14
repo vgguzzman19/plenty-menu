@@ -51,6 +51,12 @@ export interface TableCallItem {
   qty: number;
   /** Which side makes it: the kitchen (food) or the bar (drinks). */
   menu?: "food" | "drinks";
+  /** Paid extras added to this dish (each counted once per unit). */
+  extras?: { productId: number; name: string; price: number }[];
+  /** Free options picked for this dish (sin gluten, vegano…). */
+  options?: string[];
+  /** The guest's note for the kitchen. */
+  note?: string;
 }
 
 export interface TableCall {

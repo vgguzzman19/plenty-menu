@@ -1,5 +1,6 @@
 import "server-only";
 import pool from "@/lib/db";
+import { mergeLines } from "@/lib/lines";
 import type { User, Category, Product, TableCall, TableCallItem, TableCallType, Feedback, KitchenTicket } from "@/lib/types";
 
 export type { User, Category, Product, TableCall, TableCallItem, TableCallType, Feedback, KitchenTicket, Role } from "@/lib/types";
@@ -274,13 +275,9 @@ export async function addItemsToCall(id: number, items: TableCallItem[]): Promis
       await client.query("ROLLBACK");
       return null;
     }
-    const merged = new Map<number, TableCallItem>();
-    for (const it of [...mapTableCall(rows[0]).items, ...items]) {
-      const prev = merged.get(it.productId);
-      merged.set(it.productId, prev ? { ...prev, qty: prev.qty + it.qty } : { ...it });
-    }
+    const merged = mergeLines([...mapTableCall(rows[0]).items, ...items]);
     const updated = await client.query("UPDATE table_calls SET items = $1 WHERE id = $2 RETURNING *", [
-      JSON.stringify([...merged.values()]),
+      JSON.stringify(merged),
       id,
     ]);
     await client.query("COMMIT");

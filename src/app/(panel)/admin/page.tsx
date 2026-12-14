@@ -16,6 +16,7 @@ import {
   SortableContext, useSortable, verticalListSortingStrategy, arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { unitPrice } from "@/lib/lines";
 
 type Tab = "orders" | "kitchen" | "products" | "categories" | "analytics" | "qr" | "users" | "feedback";
 
@@ -539,10 +540,25 @@ function KitchenTab() {
                   </p>
                 </div>
                 <ul className="mt-4 space-y-2 flex-1">
-                  {t.items.map(it => (
-                    <li key={it.productId} className="flex items-baseline gap-3 font-sans text-lg text-brand-espresso leading-snug">
+                  {t.items.map((it, k) => (
+                    <li key={k} className="flex items-baseline gap-3 font-sans text-lg text-brand-espresso leading-snug">
                       <span className="font-bold text-brand-caramel tabular-nums min-w-[2.5ch]">{it.qty}×</span>
-                      <span>{it.name}</span>
+                      <div className="min-w-0">
+                        <p className="font-semibold">{it.name}</p>
+                        {it.extras?.map(x => (
+                          <p key={x.productId} className="text-base font-semibold text-brand-brown">+ {x.name}</p>
+                        ))}
+                        {it.options && it.options.length > 0 && (
+                          <p className="flex flex-wrap gap-1.5 mt-1">
+                            {it.options.map(o => (
+                              <span key={o} className="text-sm font-bold uppercase tracking-wide bg-brand-espresso text-brand-cream rounded-full px-2.5 py-0.5">{o}</span>
+                            ))}
+                          </p>
+                        )}
+                        {it.note && (
+                          <p className="mt-1 text-base italic bg-brand-honey/30 border-l-4 border-brand-caramel rounded-r-lg px-2.5 py-1">“{it.note}”</p>
+                        )}
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -566,7 +582,7 @@ function KitchenTab() {
             {done.map(t => (
               <li key={t.id} className="flex items-center gap-3 px-4 py-2.5 border-t border-brand-stone/50 font-sans text-sm">
                 <span className="font-semibold text-brand-espresso w-16 flex-none">Mesa {t.tableNumber}</span>
-                <span className="flex-1 min-w-0 truncate text-brand-muted">{t.items.map(it => `${it.qty}× ${it.name}`).join(", ")}</span>
+                <span className="flex-1 min-w-0 truncate text-brand-muted">{t.items.map(it => `${it.qty}× ${it.name}${it.extras?.length ? ` (+ ${it.extras.map(x => x.name).join(", + ")})` : ""}`).join(", ")}</span>
                 <span className="text-brand-muted/70 tabular-nums flex-none">{t.doneAt && time(t.doneAt)}</span>
                 <button
                   onClick={() => mark(t.id, false)}
@@ -703,7 +719,7 @@ function OrdersTab({ calls, log, isAdmin, clockOffsetMs }: { calls: TableCall[];
           const urgent = serverNow() - new Date(c.createdAt).getTime() > 5 * 60_000;
           const items = c.items ?? [];
           const count = items.reduce((n, it) => n + it.qty, 0);
-          const total = items.reduce((sum, it) => sum + it.qty * it.price, 0);
+          const total = items.reduce((sum, it) => sum + it.qty * unitPrice(it), 0);
           const open = openIds.has(c.id);
           return (
             <div
@@ -768,13 +784,19 @@ function OrdersTab({ calls, log, isAdmin, clockOffsetMs }: { calls: TableCall[];
                     <div key={side} className="mb-2.5 last:mb-0">
                       <p className="font-sans text-[10px] font-bold uppercase tracking-widest text-brand-muted mb-1">{title}</p>
                       <ul className="space-y-1.5">
-                        {lines.map(it => (
-                          <li key={it.productId} className="flex items-baseline gap-2 font-sans text-sm text-brand-espresso">
-                            <span className="font-bold text-brand-caramel min-w-[2.5ch]">{it.qty}×</span>
-                            <span className="flex-1 min-w-0">{it.name}</span>
-                            <span className="text-brand-muted tabular-nums">{euro(it.qty * it.price)}</span>
-                          </li>
-                        ))}
+                        {lines.map((it, k) => {
+                          const how = [...(it.extras ?? []).map(x => `+ ${x.name}`), ...(it.options ?? []), ...(it.note ? [`“${it.note}”`] : [])].join(" · ");
+                          return (
+                            <li key={k} className="flex items-baseline gap-2 font-sans text-sm text-brand-espresso">
+                              <span className="font-bold text-brand-caramel min-w-[2.5ch]">{it.qty}×</span>
+                              <span className="flex-1 min-w-0">
+                                {it.name}
+                                {how && <span className="block text-xs text-brand-muted">{how}</span>}
+                              </span>
+                              <span className="text-brand-muted tabular-nums">{euro(it.qty * unitPrice(it))}</span>
+                            </li>
+                          );
+                        })}
                       </ul>
                     </div>
                   );

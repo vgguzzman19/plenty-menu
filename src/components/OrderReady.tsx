@@ -61,7 +61,8 @@ type GeoState =
 const IN_MODAL: Status[] = ["modal", "sending", "sent", "survey", "surveyLow", "surveyHappy", "surveyDone"];
 
 /** The nota as it stands on this phone: sent with an order call so the waiter needn't write it down. */
-export type NoteLine = { productId: number; qty: number; price: number };
+/** price is per unit, extras included; extras and options are product ids. */
+export type NoteLine = { productId: number; qty: number; price: number; extras?: number[]; options?: number[]; note?: string };
 
 export default function OrderReady({ lang, note = [], onNoteSent }: { lang: Lang; note?: NoteLine[]; onNoteSent?: () => void }) {
   const t = ui[lang];
@@ -335,7 +336,7 @@ export default function OrderReady({ lang, note = [], onNoteSent }: { lang: Lang
             tableNumber,
             type: requestType,
             ...(geo.state === "test" ? { testPassword } : geo.reading),
-            ...(sendsNote ? { items: note.map(({ productId, qty }) => ({ productId, qty })) } : {}),
+            ...(sendsNote ? { items: note.map(({ productId, qty, extras, options, note }) => ({ productId, qty, extras, options, note })) } : {}),
           },
         ),
       });

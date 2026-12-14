@@ -822,6 +822,129 @@ html[data-enter="wait"] [data-enter] {
   font-weight: 700;
   min-width: 2.4ch;
 }
+.nota__name {
+  min-width: 0;
+}
+.nota__how {
+  display: block;
+  margin-top: 2px;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+.nota__minus {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: -6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 200ms ease;
+}
+.nota__minus:active {
+  transform: scale(0.9);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nota__minus:hover {
+    background: var(--paper-line);
+    color: var(--ink);
+  }
+}
+
+/* ── How the guest wants a dish: extras, options and a note ── */
+.custom__dish {
+  margin-top: 14px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.custom__lead {
+  margin-top: 6px;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+.custom__group {
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.custom__extras {
+  margin-top: 6px;
+  border-top: 1px solid var(--paper-line);
+}
+.custom__extra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--paper-line);
+  font-weight: 600;
+  cursor: pointer;
+}
+.custom__extra input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--stamp);
+}
+.custom__extra .dish__dots {
+  transform: none;
+}
+.custom__price {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+.custom__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.custom__chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+.custom__chip:has(input:checked) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.custom__chip:has(input:focus-visible) {
+  outline: 2px solid var(--stamp);
+  outline-offset: 2px;
+}
+.custom__label {
+  display: block;
+  margin-top: 20px;
+}
+.custom__note {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 14px;
+  resize: none;
+  font: inherit;
+}
+.custom .nota__actions .btn {
+  width: 100%;
+}
 .nota__total {
   display: flex;
   justify-content: space-between;

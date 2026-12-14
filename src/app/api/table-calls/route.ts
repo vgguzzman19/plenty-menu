@@ -17,6 +17,7 @@ import { verifyToken } from "@/lib/auth";
 import { publish } from "@/lib/events";
 import { isNearVenue } from "@/lib/venue";
 import { checkTestPassword, clientIp } from "@/lib/testAccess";
+import { NOTE_MAX, cleanOption, isExtrasCat, mergeLines, optionCatIds } from "@/lib/lines";
 
 // Público — cualquier cliente de la carta puede avisar que está listo para pedir
 // o pedir la cuenta, pero solo desde el local: el móvil manda su ubicación y
@@ -28,27 +29,52 @@ import { checkTestPassword, clientIp } from "@/lib/testAccess";
 // The guest's nota, if it comes with an order call. Only ids and quantities are
 // trusted from the phone: names and prices are read from the carta here, and
 // dishes that are switched off or no longer exist are left out.
+// Extras and options are checked the same way: only real, available ones from the
+// Extras and the free-option categories count, and the note is cut to size.
 async function noteItems(raw: unknown): Promise<TableCallItem[]> {
   if (!Array.isArray(raw) || raw.length === 0) return [];
-  const wanted = new Map<number, number>();
-  for (const line of raw.slice(0, 60)) {
-    const id = Number((line as { productId?: unknown })?.productId);
-    const qty = Number((line as { qty?: unknown })?.qty);
-    if (!Number.isInteger(id) || !Number.isInteger(qty) || qty < 1) continue;
-    wanted.set(id, Math.min(20, (wanted.get(id) ?? 0) + qty));
-  }
-  if (wanted.size === 0) return [];
   const [products, categories] = await Promise.all([getProducts(), getCategories()]);
-  const menuOf = new Map(categories.map((c) => [c.id, c.menu]));
-  return products
-    .filter((p) => wanted.has(p.id) && p.available && p.price > 0)
-    .map((p) => ({
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const catOf = new Map(categories.map((c) => [c.id, c]));
+  const optionCats = optionCatIds(categories, products);
+  const isExtra = (p: { categoryId: number; price: number }) => {
+    const c = catOf.get(p.categoryId);
+    return !!c && isExtrasCat(c) && p.price > 0;
+  };
+  const list = (v: unknown) =>
+    Array.isArray(v) ? [...new Set(v.slice(0, 20).map(Number).filter(Number.isInteger))] : [];
+
+  const lines: TableCallItem[] = [];
+  for (const line of raw.slice(0, 60) as Record<string, unknown>[]) {
+    const p = byId.get(Number(line?.productId));
+    const qty = Number(line?.qty);
+    if (!p || !p.available || p.price <= 0 || !Number.isInteger(qty) || qty < 1) continue;
+    const food = catOf.get(p.categoryId)?.menu !== "drinks";
+    const extras = food
+      ? list(line.extras)
+          .map((id) => byId.get(id))
+          .filter((x): x is NonNullable<typeof x> => !!x && x.available && isExtra(x) && x.id !== p.id)
+          .map((x) => ({ productId: x.id, name: x.name, price: x.price }))
+      : [];
+    const options = food
+      ? list(line.options)
+          .map((id) => byId.get(id))
+          .filter((x): x is NonNullable<typeof x> => !!x && x.available && optionCats.has(x.categoryId))
+          .map((x) => cleanOption(x.name))
+      : [];
+    const note = food && typeof line.note === "string" ? line.note.replace(/\s+/g, " ").trim().slice(0, NOTE_MAX) : "";
+    lines.push({
       productId: p.id,
       name: p.name,
       price: p.price,
-      qty: wanted.get(p.id)!,
-      menu: menuOf.get(p.categoryId) === "drinks" ? ("drinks" as const) : ("food" as const),
-    }));
+      qty: Math.min(20, qty),
+      menu: food ? "food" : "drinks",
+      ...(extras.length ? { extras } : {}),
+      ...(options.length ? { options } : {}),
+      ...(note ? { note } : {}),
+    });
+  }
+  return mergeLines(lines).map((it) => ({ ...it, qty: Math.min(20, it.qty) }));
 }
 
 // The food lines go to the kitchen as a ticket of their own; drinks stay with the waiter.
