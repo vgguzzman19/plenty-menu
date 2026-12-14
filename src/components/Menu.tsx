@@ -12,6 +12,7 @@ import { useLang } from "@/lib/prefs";
 import { site } from "@/lib/site-text";
 import type { Category, Product } from "@/lib/types";
 import { AllergenIcon, FilterIcon } from "./icons";
+import Marquee from "./Marquee";
 import OrderReady, { CALL_EVENT } from "./OrderReady";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -59,7 +60,7 @@ type Props = { categories: Category[]; products: Product[] };
 /**
  * The carta, live from the kitchen's panel, set as a comanda pad.
  * Index bar: the active copy of the list is clipped to the active item; search and the
- * allergen filter sit at its end. Food is plated (a sticky preview on desktop), drinks are
+ * allergen filter sit at its end. Food is plated (each dish with its photo), drinks are
  * listed, price-0 categories are tags. Tap a dish to see it whole; Apuntar adds it to the
  * nota, which tallies on this device. Changes made in the panel arrive while you read.
  */
@@ -111,6 +112,11 @@ export default function Menu({ categories: initialCategories, products: initialP
     ...(drinks.length ? [{ id: "bebidas", title: s.drinksStop }] : []),
   ];
   const stopKey = stops.map((x) => x.id).join();
+
+  /* ── The two bands over the carta: its sections, then some of its dishes ── */
+  const foodIds = new Set(categories.filter((c) => c.menu === "food").map((c) => c.id));
+  const bandCats = categories.filter((c) => foodIds.has(c.id) && products.some((p) => p.categoryId === c.id && p.price > 0)).map((c) => catName(c, lang));
+  const bandDishes = [...new Set(products.filter((p) => foodIds.has(p.categoryId) && p.available && p.price > 0 && p.imageUrl).map((p) => prodName(p, lang)))].slice(0, 14);
 
   const q = query.trim().toLowerCase();
   const results = q
@@ -172,17 +178,6 @@ export default function Menu({ categories: initialCategories, products: initialP
     document.fonts?.ready.then(measure);
     return () => ro.disconnect();
   }, [shown, lang, stopKey, searchOpen]);
-
-  /* ── Desktop preview: the plate follows the dish under the pointer ── */
-  const photoDishes = food.flatMap((c) => inCat(c.id)).filter((p) => p.imageUrl && p.price > 0);
-  // The hovered dish counts only within the section it was hovered in.
-  const [hover, setHover] = useState<{ id: number; stop: string } | null>(null);
-  const hovered = hover?.stop === shown ? hover.id : null;
-  const onPreview = (id: number) => setHover({ id, stop: shown });
-  const firstPhotoOf = (stop: string) => photoDishes.find((p) => `cat-${p.categoryId}` === stop)?.id;
-  const previewId =
-    (hovered && photoDishes.some((p) => p.id === hovered) ? hovered : null) ?? firstPhotoOf(shown) ?? photoDishes[0]?.id ?? null;
-  const previewDish = photoDishes.find((p) => p.id === previewId);
 
   /* ── Rows rise as they arrive; ScrollTrigger re-measures the page once the carta is in ── */
   useGSAP(
@@ -307,6 +302,14 @@ export default function Menu({ categories: initialCategories, products: initialP
 
   return (
     <>
+      {bandCats.length > 0 && (
+        <Marquee
+          rows={[
+            { items: bandCats },
+            { items: bandDishes, reverse: true, outline: true },
+          ]}
+        />
+      )}
       <nav className="index" aria-label={s.menuSections}>
         <div className="index__bar">
           {searchOpen ? (
@@ -420,19 +423,9 @@ export default function Menu({ categories: initialCategories, products: initialP
         <>
           {food.length > 0 && (
             <div className="sheet sheet--carta">
-              <div className="preview" aria-hidden="true">
-                <div className="preview__frame">
-                  {photoDishes.map((p) => (
-                    <div className="preview__img" key={p.id} data-on={previewId === p.id || undefined}>
-                      <Image src={p.imageUrl} alt="" fill sizes="(max-width: 1023px) 1px, 40vw" />
-                    </div>
-                  ))}
-                </div>
-                <p className="preview__name">{previewDish ? prodName(previewDish, lang) : ""}</p>
-              </div>
               <div className="carta__list">
                 {food.map((c) => (
-                  <Section key={c.id} c={c} items={inCat(c.id)} level={3} onPreview={onPreview} {...dishProps} />
+                  <Section key={c.id} c={c} items={inCat(c.id)} level={3} {...dishProps} />
                 ))}
               </div>
             </div>
@@ -544,14 +537,12 @@ function Section({
   items,
   level,
   line,
-  onPreview,
   ...dish
 }: DishProps & {
   c: Category;
   items: Product[];
   level: 3 | 4;
   line?: boolean;
-  onPreview?: (id: number) => void;
 }) {
   const Title = level === 3 ? "h3" : "h4";
   const name = catName(c, dish.lang);
@@ -572,7 +563,7 @@ function Section({
       ) : (
         <ul className="dishes">
           {items.map((p) => (
-            <Dish key={p.id} p={p} line={line} onPreview={onPreview} {...dish} />
+            <Dish key={p.id} p={p} line={line} {...dish} />
           ))}
         </ul>
       )}
@@ -583,7 +574,6 @@ function Section({
 function Dish({
   p,
   line,
-  onPreview,
   lang,
   picks,
   add,
@@ -591,7 +581,6 @@ function Dish({
 }: DishProps & {
   p: Product;
   line?: boolean;
-  onPreview?: (id: number) => void;
 }) {
   const t = ui[lang];
   const s = site[lang];
@@ -599,16 +588,8 @@ function Dish({
   const desc = prodDesc(p, lang);
   const n = picks[p.id] || 0;
   const off = !p.available;
-  const preview = p.imageUrl && onPreview ? () => onPreview(p.id) : undefined;
   return (
-    <li
-      className={line ? "dish dish--line" : "dish"}
-      data-picked={n > 0 || undefined}
-      data-off={off || undefined}
-      data-rise
-      onPointerEnter={preview}
-      onFocus={preview}
-    >
+    <li className={line ? "dish dish--line" : "dish"} data-picked={n > 0 || undefined} data-off={off || undefined} data-rise>
       {!line &&
         (p.imageUrl ? (
           <figure className="dish__photo">
@@ -634,22 +615,10 @@ function Dish({
         {p.allergens?.length > 0 && <Allergens ids={p.allergens} lang={lang} />}
         <div className="dish__act">
           {n === 0 ? (
-            <button
-              type="button"
-              className={line ? "stamp stamp--mini" : "stamp"}
-              disabled={off}
-              onClick={(e) => add(p.id, 1, e.currentTarget)}
-            >
+            <button type="button" className="stamp" disabled={off} onClick={(e) => add(p.id, 1, e.currentTarget)}>
+              <span className="stamp__label">{s.add}</span>
               <Plus />
-              {line ? (
-                <span className="sr-only">
-                  {s.note} {name}
-                </span>
-              ) : (
-                <>
-                  {s.note} <span className="sr-only">{name}</span>
-                </>
-              )}
+              <span className="sr-only"> {name}</span>
             </button>
           ) : (
             <Qty id={p.id} n={n} name={name} lang={lang} add={add} disabled={off} />

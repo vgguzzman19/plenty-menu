@@ -1,6 +1,7 @@
 ﻿import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import CartaHead from "@/components/CartaHead";
 import CurrentYear from "@/components/CurrentYear";
 import Menu from "@/components/Menu";
 import Motion from "@/components/Motion";
@@ -46,11 +47,8 @@ export default function Page() {
                 <T k="heroLine" />
               </span>
             </h1>
-            <figure className="hoja__photo2" data-enter="photo" data-depth="2">
-              <TImage src="/images/carta/pancakes-pistachio.jpg" altKey="heroAltPancakes" fill sizes="(max-width: 760px) 1px, 18vw" />
-            </figure>
-            <figure className="hoja__photo" data-enter="photo" data-depth="1">
-              <TImage src="/images/hero-cafe.jpg" altKey="heroAltCafe" fill preload sizes="(max-width: 760px) 56vw, 30vw" />
+            <figure className="hoja__photo" data-enter="photo" data-depth="bg">
+              <TImage src="/images/hero-cafe.jpg" altKey="heroAltCafe" fill preload sizes="(max-width: 760px) 92vw, 100vw" />
             </figure>
             <div className="hoja__foot">
               <p className="hoja__today" data-enter="line">
@@ -66,12 +64,7 @@ export default function Page() {
 
         {/* The carta, live from the panel: index, plates, drinks, the nota and the waiter call */}
         <section className="carta" id="carta" aria-labelledby="carta-t">
-          <div className="carta__head">
-            <SplitTitle id="carta-t" k="menuTitle" />
-            <p data-reveal>
-              <T k="menuLead" />
-            </p>
-          </div>
+          <CartaHead id="carta-t" />
           <Suspense fallback={<MenuLoading />}>
             <LiveMenu />
           </Suspense>

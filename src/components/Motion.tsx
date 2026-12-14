@@ -70,39 +70,20 @@ export default function Motion() {
             entered = true;
           }
 
-          /* ── Hero depth on desktop: planes part with the scroll, lean to the pointer ── */
+          /* ── Hero depth on desktop: the photo drifts slower than the word as the
+             page scrolls, and leans a touch towards the pointer (inside its frame) ── */
           const desk = gsap.matchMedia();
           desk.add("(min-width: 761px)", () => {
             const hoja = document.querySelector<HTMLElement>(".hoja");
             if (!hoja) return;
-            const rates: Record<string, number> = {
-              "0": -40,
-              "1": -120,
-              "2": -210,
-            };
-            hoja.querySelectorAll<HTMLElement>("[data-depth]").forEach((el) => {
-              gsap.to(el, {
-                y: rates[el.dataset.depth || "0"],
-                ease: "none",
-                scrollTrigger: {
-                  trigger: hoja,
-                  start: "top top",
-                  end: "bottom top",
-                  scrub: 0.6,
-                },
-              });
-            });
-            if (matchMedia("(pointer: fine)").matches) {
-              const planes = [...hoja.querySelectorAll<HTMLElement>("[data-depth='1'], [data-depth='2']")].map((el) => ({
-                k: el.dataset.depth === "2" ? 22 : 12,
-                x: gsap.quickTo(el, "x", { duration: 0.9, ease: "power3.out" }),
-              }));
-              const move = (e: PointerEvent) => {
-                const nx = e.clientX / innerWidth - 0.5;
-                planes.forEach((p) => {
-                  p.x(nx * p.k);
-                });
-              };
+            const scrub = { trigger: hoja, start: "top top", end: "bottom top", scrub: 0.6 };
+            const word = hoja.querySelector<HTMLElement>("[data-depth='0']");
+            const photo = hoja.querySelector<HTMLElement>("[data-depth='bg'] img");
+            if (word) gsap.to(word, { y: -60, ease: "none", scrollTrigger: scrub });
+            if (photo) gsap.to(photo, { yPercent: 7, ease: "none", scrollTrigger: { ...scrub } });
+            if (photo && matchMedia("(pointer: fine)").matches) {
+              const x = gsap.quickTo(photo, "xPercent", { duration: 1.2, ease: "power3.out" });
+              const move = (e: PointerEvent) => x((e.clientX / innerWidth - 0.5) * -2.4);
               hoja.addEventListener("pointermove", move);
               return () => hoja.removeEventListener("pointermove", move);
             }
