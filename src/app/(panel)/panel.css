@@ -1,0 +1,61 @@
+@import "tailwindcss";
+@config "./tailwind.panel.ts";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Staff panel (login, setup, admin): the original panel, in the new site's
+   brown-and-beige palette and its typeface. */
+@font-face {
+  font-family: "Bricolage";
+  src: url("/fonts/bricolage-variable-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #fbf6ec;
+  color: #3a2417;
+  font-family: "Bricolage", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.dark body {
+  background-color: #1e130c;
+  color: #f6eedf;
+}
+
+/* Headings in the panel use the condensed cut of the same face */
+.font-serif {
+  font-stretch: 80%;
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: #f6eedf; }
+::-webkit-scrollbar-thumb { background: #a9441f; border-radius: 2px; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+.admin-surface {
+  background-color: #f6eedf;
+  background-image:
+    radial-gradient(ellipse 50% 380px at 0% 0px, rgba(233, 201, 143, 0.22), transparent 70%),
+    radial-gradient(ellipse 45% 340px at 100% 600px, rgba(169, 68, 31, 0.06), transparent 70%);
+  background-attachment: fixed;
+}
+
+button, a, input, select, textarea {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 200ms;
+}
+
+:focus-visible {
+  outline: 2px solid #a9441f;
+  outline-offset: 2px;
+}
