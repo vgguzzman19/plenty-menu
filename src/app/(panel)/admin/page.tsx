@@ -730,53 +730,63 @@ function OrdersTab({ calls, log, isAdmin, clockOffsetMs }: { calls: TableCall[];
               ref={el => { itemRefs.current[c.id] = el; }}
               className={`bg-white rounded-2xl border ${urgent ? "border-red-300" : "border-emerald-200"}`}
             >
-            <div className="flex items-center gap-4 p-4">
-              <div className={`w-11 h-11 rounded-full flex items-center justify-center flex-none font-serif font-bold text-lg ${urgent ? "bg-red-50 text-red-600" : c.type === "bill" ? "bg-amber-50 text-amber-600" : "bg-emerald-50 text-emerald-600"}`}>
-                {c.tableNumber}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-sans font-semibold text-brand-espresso text-sm flex items-center gap-1.5">
-                  Mesa {c.tableNumber}
+            <div className="p-4">
+              <div className="flex items-center gap-3">
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-none font-serif font-bold text-xl ${urgent ? "bg-red-50 text-red-600" : c.type === "bill" ? "bg-amber-50 text-amber-600" : "bg-emerald-50 text-emerald-600"}`}>
+                  {c.tableNumber}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-sans font-semibold text-brand-espresso text-base leading-tight">Mesa {c.tableNumber}</p>
+                  <p className={`font-sans text-xs mt-0.5 ${urgent ? "text-red-500 font-medium" : "text-brand-muted/60"}`}>
+                    {elapsed(c.createdAt)}
+                  </p>
+                </div>
+                <div className="flex flex-col items-end gap-1 flex-none">
                   {c.type === "bill" && (
-                    <span className="inline-flex items-center gap-1 font-sans text-[10px] font-bold uppercase tracking-wide text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded-full">
+                    <span className="inline-flex items-center gap-1 font-sans text-[10px] font-bold uppercase tracking-wide text-amber-700 bg-amber-100 px-2 py-1 rounded-full">
                       <ReceiptIcon className="w-3 h-3" /> Cuenta
                     </span>
                   )}
                   {c.kitchen?.pending > 0 ? (
-                    <span className="font-sans text-[10px] font-bold uppercase tracking-wide text-brand-brown bg-brand-honey/40 px-1.5 py-0.5 rounded-full">
+                    <span className="font-sans text-[10px] font-bold uppercase tracking-wide text-brand-brown bg-brand-honey/40 px-2 py-1 rounded-full">
                       En cocina
                     </span>
                   ) : c.kitchen?.ready > 0 ? (
-                    <span className="font-sans text-[10px] font-bold uppercase tracking-wide text-white bg-emerald-500 px-1.5 py-0.5 rounded-full animate-pulse">
+                    <span className="font-sans text-[10px] font-bold uppercase tracking-wide text-white bg-emerald-500 px-2 py-1 rounded-full animate-pulse">
                       Listo para servir
                     </span>
                   ) : null}
-                </p>
-                <p className={`font-sans text-xs mt-0.5 ${urgent ? "text-red-500 font-medium" : "text-brand-muted/60"}`}>
-                  {elapsed(c.createdAt)}
-                </p>
+                </div>
+              </div>
+              <div className="flex items-stretch gap-2 mt-3.5">
                 {count > 0 && (
                   <button
                     type="button"
                     onClick={() => toggleOpen(c.id)}
                     aria-expanded={open}
-                    className="mt-2 inline-flex items-center gap-1.5 font-sans text-xs font-semibold text-brand-caramel bg-brand-caramel/10 hover:bg-brand-caramel/15 px-2.5 py-1.5 rounded-full transition-colors"
+                    className="flex-1 min-w-0 min-h-[48px] flex items-center justify-between gap-2 font-sans text-sm text-brand-espresso bg-brand-parchment/70 hover:bg-brand-parchment border border-brand-stone px-3.5 rounded-xl transition-colors"
                   >
-                    {open ? "Ocultar pedido" : "Ver pedido"} · {count} {count === 1 ? "producto" : "productos"} · {euro(total)}
-                    <svg className={`w-3 h-3 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
-                    </svg>
+                    <span className="truncate">
+                      <span className="font-semibold">{open ? "Ocultar" : "Ver pedido"}</span>
+                      <span className="text-brand-muted"> · {count} {count === 1 ? "producto" : "productos"}</span>
+                    </span>
+                    <span className="flex items-center gap-1.5 flex-none font-bold tabular-nums text-brand-caramel">
+                      {euro(total)}
+                      <svg className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </span>
                   </button>
                 )}
+                <button
+                  onClick={() => resolve(c.id)}
+                  disabled={resolvingIds.has(c.id)}
+                  className={`${count > 0 ? "flex-none px-5" : "flex-1"} min-h-[48px] disabled:opacity-50 text-white font-sans text-sm font-semibold rounded-xl transition-colors ${c.type === "bill" ? "bg-amber-500 hover:bg-amber-400" : "bg-emerald-500 hover:bg-emerald-400"}`}
+                >
+                  {/* Con la nota, la cocina ya tiene los platos: el camarero lo cierra al servir */}
+                  {count > 0 ? "Servido" : "Atendido"}
+                </button>
               </div>
-              <button
-                onClick={() => resolve(c.id)}
-                disabled={resolvingIds.has(c.id)}
-                className={`flex-none disabled:opacity-50 text-white font-sans text-xs font-semibold px-4 py-2.5 rounded-xl transition-colors ${c.type === "bill" ? "bg-amber-500 hover:bg-amber-400" : "bg-emerald-500 hover:bg-emerald-400"}`}
-              >
-                {/* Con la nota, la cocina ya tiene los platos: el camarero lo cierra al servir */}
-                {count > 0 ? "Servido" : "Atendido"}
-              </button>
             </div>
             {count > 0 && open && (
               <div className="border-t border-dashed border-brand-stone mx-4 py-3">
