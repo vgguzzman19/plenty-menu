@@ -548,6 +548,9 @@ function KitchenTab() {
                         {it.extras?.map(x => (
                           <p key={x.productId} className="text-base font-semibold text-brand-brown">+ {x.name}</p>
                         ))}
+                        {it.removed?.map(r => (
+                          <p key={r} className="text-base font-bold uppercase tracking-wide text-red-700">Sin {r.charAt(0).toLowerCase() + r.slice(1)}</p>
+                        ))}
                         {it.options && it.options.length > 0 && (
                           <p className="flex flex-wrap gap-1.5 mt-1">
                             {it.options.map(o => (
@@ -785,7 +788,7 @@ function OrdersTab({ calls, log, isAdmin, clockOffsetMs }: { calls: TableCall[];
                       <p className="font-sans text-[10px] font-bold uppercase tracking-widest text-brand-muted mb-1">{title}</p>
                       <ul className="space-y-1.5">
                         {lines.map((it, k) => {
-                          const how = [...(it.extras ?? []).map(x => `+ ${x.name}`), ...(it.options ?? []), ...(it.note ? [`“${it.note}”`] : [])].join(" · ");
+                          const how = [...(it.removed ?? []).map(r => `Sin ${r.charAt(0).toLowerCase() + r.slice(1)}`), ...(it.extras ?? []).map(x => `+ ${x.name}`), ...(it.options ?? []), ...(it.note ? [`“${it.note}”`] : [])].join(" · ");
                           return (
                             <li key={k} className="flex items-baseline gap-2 font-sans text-sm text-brand-espresso">
                               <span className="font-bold text-brand-caramel min-w-[2.5ch]">{it.qty}×</span>

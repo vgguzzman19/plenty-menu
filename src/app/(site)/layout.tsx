@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./kiosk.css";
 
 export const metadata: Metadata = {
   title: "Plenty · Carta de brunch y lunch en Platja d'Aro",

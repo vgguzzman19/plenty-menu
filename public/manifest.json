@@ -2,7 +2,7 @@
   "name": "Plenty. — Carta",
   "short_name": "Plenty.",
   "description": "Healthy Brunch & Lunch · Platja d'Aro, Costa Brava",
-  "start_url": "/",
+  "start_url": "/pedir",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

@@ -17,7 +17,7 @@ import { verifyToken } from "@/lib/auth";
 import { publish } from "@/lib/events";
 import { isNearVenue } from "@/lib/venue";
 import { checkTestPassword, clientIp } from "@/lib/testAccess";
-import { NOTE_MAX, cleanOption, isExtrasCat, mergeLines, optionCatIds } from "@/lib/lines";
+import { NOTE_MAX, cleanOption, ingredientsOf, isExtrasCat, mergeLines, optionCatIds } from "@/lib/lines";
 
 // Público — cualquier cliente de la carta puede avisar que está listo para pedir
 // o pedir la cuenta, pero solo desde el local: el móvil manda su ubicación y
@@ -62,6 +62,12 @@ async function noteItems(raw: unknown): Promise<TableCallItem[]> {
           .filter((x): x is NonNullable<typeof x> => !!x && x.available && optionCats.has(x.categoryId))
           .map((x) => cleanOption(x.name))
       : [];
+    // Left-out ingredients come as positions in the dish's own list; the kitchen gets their names
+    const ings = food ? ingredientsOf(p.description) : [];
+    const removed = list(line.removed)
+      .filter((i) => i >= 0 && i < ings.length)
+      .sort((a, b) => a - b)
+      .map((i) => ings[i]);
     const note = food && typeof line.note === "string" ? line.note.replace(/\s+/g, " ").trim().slice(0, NOTE_MAX) : "";
     lines.push({
       productId: p.id,
@@ -71,6 +77,7 @@ async function noteItems(raw: unknown): Promise<TableCallItem[]> {
       menu: food ? "food" : "drinks",
       ...(extras.length ? { extras } : {}),
       ...(options.length ? { options } : {}),
+      ...(removed.length ? { removed } : {}),
       ...(note ? { note } : {}),
     });
   }

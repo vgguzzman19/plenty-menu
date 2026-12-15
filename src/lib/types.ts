@@ -55,6 +55,8 @@ export interface TableCallItem {
   extras?: { productId: number; name: string; price: number }[];
   /** Free options picked for this dish (sin gluten, vegano…). */
   options?: string[];
+  /** Ingredients the guest wants left out, as the carta names them in Spanish. */
+  removed?: string[];
   /** The guest's note for the kitchen. */
   note?: string;
 }

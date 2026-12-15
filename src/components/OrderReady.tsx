@@ -61,10 +61,21 @@ type GeoState =
 const IN_MODAL: Status[] = ["modal", "sending", "sent", "survey", "surveyLow", "surveyHappy", "surveyDone"];
 
 /** The nota as it stands on this phone: sent with an order call so the waiter needn't write it down. */
-/** price is per unit, extras included; extras and options are product ids. */
-export type NoteLine = { productId: number; qty: number; price: number; extras?: number[]; options?: number[]; note?: string };
+/** price is per unit, extras included; extras and options are product ids, removed are positions in the dish's ingredient list. */
+export type NoteLine = { productId: number; qty: number; price: number; extras?: number[]; options?: number[]; removed?: number[]; note?: string };
 
-export default function OrderReady({ lang, note = [], onNoteSent }: { lang: Lang; note?: NoteLine[]; onNoteSent?: () => void }) {
+export default function OrderReady({
+  lang,
+  note = [],
+  onNoteSent,
+  table,
+}: {
+  lang: Lang;
+  note?: NoteLine[];
+  onNoteSent?: (call: { id: number; table: number }) => void;
+  /** The table from the link (a QR on the table): wins over the one this phone remembers. */
+  table?: number;
+}) {
   const t = ui[lang];
   const s = site[lang];
 
@@ -98,14 +109,17 @@ export default function OrderReady({ lang, note = [], onNoteSent }: { lang: Lang
     const raf = requestAnimationFrame(() => {
       try {
         const saved = localStorage.getItem(TABLE_KEY);
-        if (saved) setTableNumber(Math.max(1, parseInt(saved) || 1));
+        if (table) {
+          setTableNumber(table);
+          localStorage.setItem(TABLE_KEY, String(table));
+        } else if (saved) setTableNumber(Math.max(1, parseInt(saved) || 1));
         const test = sessionStorage.getItem(TEST_KEY);
         if (test) setTestPassword(test);
       } catch {}
       setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
     });
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [table]);
 
   /* The button waits off-screen while the cover is in view (it would sit on "Ver la carta") */
   const [onCover, setOnCover] = useState(true);
@@ -336,7 +350,7 @@ export default function OrderReady({ lang, note = [], onNoteSent }: { lang: Lang
             tableNumber,
             type: requestType,
             ...(geo.state === "test" ? { testPassword } : geo.reading),
-            ...(sendsNote ? { items: note.map(({ productId, qty, extras, options, note }) => ({ productId, qty, extras, options, note })) } : {}),
+            ...(sendsNote ? { items: note.map(({ productId, qty, extras, options, removed, note }) => ({ productId, qty, extras, options, removed, note })) } : {}),
           },
         ),
       });
@@ -366,8 +380,9 @@ export default function OrderReady({ lang, note = [], onNoteSent }: { lang: Lang
         }
         throw new Error();
       }
+      const sent = (await res.json().catch(() => null)) as { id?: number } | null;
       setStatus("sent");
-      if (sendsNote) onNoteSent?.();
+      if (sendsNote) onNoteSent?.({ id: sent?.id ?? 0, table: tableNumber });
       if (requestType === "bill") setTimeout(() => setStatus("survey"), 1600);
       else setTimeout(() => closeModal("cooldown"), 1600);
     } catch {

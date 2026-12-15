@@ -1,21 +1,19 @@
-﻿import { Suspense } from "react";
-import Link from "next/link";
-import { connection } from "next/server";
-import CartaHead from "@/components/CartaHead";
+﻿import Link from "next/link";
 import CurrentYear from "@/components/CurrentYear";
-import Menu from "@/components/Menu";
 import Motion from "@/components/Motion";
 import SiteTools from "@/components/SiteTools";
-import { Hours, SplitTitle, T, TImage } from "@/components/Text";
-import Today from "@/components/Today";
+import { T, TImage } from "@/components/Text";
 import { instagram } from "@/lib/carta";
 import { GOOGLE_REVIEW_URL } from "@/lib/links";
-import { getCategories, getProducts } from "@/lib/storage";
 
+/**
+ * The website is a single poster: the café's photo, PLENTY across its foot,
+ * today's hours, and the way into the carta (/pedir, the full-screen kiosk).
+ */
 export default function Page() {
   return (
     <>
-      <a className="skip" href="#carta">
+      <a className="skip" href="/pedir">
         <T k="skip" />
       </a>
 
@@ -36,81 +34,26 @@ export default function Page() {
       </header>
 
       <main>
-        {/* The pad: the first sheet of the comanda */}
         <section className="hoja" id="hoja" aria-labelledby="hoja-t">
           <div className="sheet sheet--hoja">
+            <figure className="hoja__photo" data-enter="photo" data-depth="bg">
+              <TImage src="/images/hero-cafe.jpg" altKey="heroAltCafe" fill preload sizes="100vw" />
+            </figure>
             <h1 id="hoja-t" className="hoja__h1">
-              <span className="hoja__word" data-word data-depth="0">
-                Plenty
-              </span>
               <span className="hoja__line" data-enter="line">
                 <T k="heroLine" />
               </span>
+              <span className="hoja__word" data-word data-depth="0">
+                Plenty
+              </span>
             </h1>
-            <figure className="hoja__photo" data-enter="photo" data-depth="bg">
-              <TImage src="/images/hero-cafe.jpg" altKey="heroAltCafe" fill preload sizes="(max-width: 760px) 92vw, 100vw" />
-            </figure>
-            <div className="hoja__foot">
-              <p className="hoja__today" data-enter="line">
-                <Today />
-              </p>
-              <a className="btn" href="#carta" data-enter="line">
-                <T k="seeMenu" />
-                <Down />
-              </a>
-            </div>
-          </div>
-        </section>
-
-        {/* The carta, live from the panel: index, plates, drinks, the nota and the waiter call */}
-        <section className="carta" id="carta" aria-labelledby="carta-t">
-          <CartaHead id="carta-t" />
-          <Suspense fallback={<MenuLoading />}>
-            <LiveMenu />
-          </Suspense>
-        </section>
-
-        {/* Visit: hours and the reservation, typeset like the dish labels */}
-        <section className="visita" id="visita" aria-labelledby="visita-t">
-          <div className="sheet sheet--visita">
-            <div className="visita__grid">
-              <div>
-                <SplitTitle id="visita-t" k="visitTitle" />
-                <Hours />
-                <p className="visita__where" data-reveal>
-                  <T k="where" />
-                </p>
-                <div className="plate" data-reveal>
-                  <p className="plate__line">
-                    <span>
-                      <T k="reserve" />
-                    </span>
-                    <span className="dish__dots" aria-hidden="true" />
-                    <span>
-                      <T k="reserveBy" />
-                    </span>
-                  </p>
-                  <p className="plate__note">
-                    <T k="reserveNote" />
-                  </p>
-                  <div className="plate__actions">
-                    <a className="btn" href={instagram} rel="noopener noreferrer">
-                      <T k="reserve" />
-                      <Arrow />
-                    </a>
-                    <a
-                      className="btn btn--line"
-                      href="https://www.openstreetmap.org/search?query=Platja+d%27Aro%2C+Baix+Empord%C3%A0"
-                      rel="noopener noreferrer"
-                    >
-                      <T k="seeArea" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-              <figure className="visita__photo" data-wipe>
-                <TImage src="/images/lugar-interior.jpg" altKey="visitAlt" fill sizes="(max-width: 760px) 100vw, 40vw" />
-              </figure>
+            <div className="hoja__cta" data-enter="line">
+              <Link className="btn hoja__btn" href="/pedir">
+                <T k="startOrder" />
+                <span className="hoja__btn-arrow" aria-hidden="true">
+                  <Next />
+                </span>
+              </Link>
             </div>
           </div>
         </section>
@@ -146,35 +89,6 @@ export default function Page() {
   );
 }
 
-/* The carta is read at request time, so dishes switched off in the panel never show. */
-async function LiveMenu() {
-  await connection();
-  const data = await Promise.all([getCategories(), getProducts()]).catch((err) => {
-    console.error("Carta no disponible:", err);
-    return null;
-  });
-  if (data) return <Menu categories={data[0]} products={data[1]} />;
-  return (
-    <div className="sheet sheet--search">
-      <p className="empty">
-        <T k="menuError" />
-      </p>
-    </div>
-  );
-}
-
-function MenuLoading() {
-  return (
-    <div className="sheet sheet--search" aria-busy="true">
-      <div className="loading" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </div>
-    </div>
-  );
-}
-
 function Arrow() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -189,17 +103,10 @@ function Arrow() {
     </svg>
   );
 }
-function Down() {
+function Next() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <path
-        d="M8 2.5v11M3.5 9l4.5 4.5L12.5 9"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

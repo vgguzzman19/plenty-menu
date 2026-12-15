@@ -1,0 +1,1728 @@
+/* ── The carta as a self-order kiosk ─────────────────────────────────────
+   A rail of categories on the left, one category at a time as cards, the dish
+   full screen, "Your order" full screen, and a pill that follows the order. */
+
+.kiosk {
+  --rail: 94px;
+  --card: #fffaf2;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  margin: 0 var(--frame);
+  min-height: 100svh;
+  background: var(--paper);
+  border-radius: var(--r-sheet);
+  overflow: clip;
+}
+html.dark .kiosk {
+  --card: #33231a;
+}
+
+/* Categories */
+.rail {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: var(--sand);
+  padding: 12px 8px 140px;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.rail__list {
+  display: grid;
+  gap: 4px;
+}
+.rail__split {
+  padding: 16px 4px 6px;
+  text-align: center;
+  font: 800 11px/1 var(--font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.rail__item {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 4px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 12.5px/1.15 var(--font);
+  font-stretch: 90%;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    transform 160ms var(--ease-out);
+}
+.rail__item:active {
+  transform: scale(0.96);
+}
+.rail__icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 999px;
+  background: var(--paper);
+  transition: background-color 200ms ease;
+}
+.rail__svg {
+  width: 28px;
+  height: 28px;
+}
+.rail__name {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.rail__item[aria-current="true"] {
+  background: var(--paper);
+  box-shadow: 0 8px 18px -14px rgb(58 36 23 / 0.6);
+}
+.rail__item[aria-current="true"]::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 18px;
+  bottom: 18px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--stamp);
+}
+.rail__item[aria-current="true"] .rail__icon {
+  background: var(--butter);
+  color: #3a2417;
+}
+/* "More ↓": pinned to the rail's visible foot (above the order bar) while categories wait below */
+.rail__more {
+  position: sticky;
+  bottom: var(--more-bottom, 8px);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 28px 0 8px;
+  border: 0;
+  background: linear-gradient(to bottom, transparent, var(--sand) 55%);
+  color: var(--ink);
+  font: 800 12px/1 var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+.rail__more[data-show] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.rail__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 10px 7px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 8px 16px -10px rgb(30 18 10 / 0.8);
+}
+.rail__more svg {
+  animation: rail-nudge 1.3s ease-in-out infinite;
+}
+@keyframes rail-nudge {
+  50% {
+    transform: translateY(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail__more svg {
+    animation: none;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .rail__item:hover:not([aria-current="true"]) {
+    background: rgb(255 255 255 / 0.35);
+  }
+}
+
+/* The cards */
+.kiosk__main {
+  min-width: 0;
+  padding: 16px 14px 150px;
+}
+.kiosk__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  margin-bottom: 14px;
+}
+.kiosk__title {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(28px, 7.4vw, 48px);
+  font-weight: 800;
+  font-stretch: 78%;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+.kiosk__tools {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.kiosk .itool {
+  background: var(--sand);
+  color: var(--ink);
+}
+.kiosk .itool[data-on] {
+  background: var(--butter);
+  color: #3a2417;
+}
+.kiosk .search {
+  margin-left: 0;
+  background: var(--sand);
+}
+.kiosk__empty {
+  text-align: center;
+  padding-bottom: 40px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.tile {
+  position: relative;
+  container-type: inline-size;
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow:
+    0 1px 0 var(--paper-line),
+    0 12px 26px -20px rgb(58 36 23 / 0.5);
+}
+.tile__open {
+  display: grid;
+  width: 100%;
+  padding: 0 0 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 18px;
+  transition: transform 160ms var(--ease-out);
+}
+.tile__open:active {
+  transform: scale(0.98);
+}
+.tile__photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 18px 18px 0 0;
+  background: var(--sand);
+}
+.tile__photo img {
+  object-fit: cover;
+}
+.tile__photo--type {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  color: var(--ink-soft);
+}
+.tile__svg {
+  width: 40px;
+  height: 40px;
+}
+.tile__name {
+  padding: 10px 12px 0;
+  font-weight: 700;
+  font-size: 15.5px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.tile__price {
+  padding: 6px 12px 0;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--stamp-deep);
+}
+/* The + sits on the photo's corner, clear of the name and the price */
+.tile__add {
+  position: absolute;
+  right: 8px;
+  top: calc(100cqw - 52px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--stamp);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 8px 16px -10px rgb(58 36 23 / 0.8);
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 200ms ease;
+}
+.tile--plain .tile__add {
+  top: calc(56.25cqw - 52px);
+}
+.tile__add svg {
+  width: 18px;
+  height: 18px;
+}
+.tile__add:active {
+  transform: scale(0.9);
+}
+.tile__add:disabled {
+  background: var(--paper-line);
+  color: var(--ink-soft);
+  box-shadow: none;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tile__add:hover:not(:disabled) {
+    background: var(--stamp-deep);
+  }
+}
+.tile__flags {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  pointer-events: none;
+}
+.tile__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 15px/1 var(--font);
+  box-shadow: 0 6px 14px -8px rgb(30 18 10 / 0.7);
+  animation: qty-in 220ms var(--ease-out);
+}
+.tile[data-off] .tile__photo img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.tile[data-off] .tile__name,
+.tile[data-off] .tile__price {
+  opacity: 0.55;
+}
+
+/* ── Full-screen sheets: the dish and the order ── */
+.screen {
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: visible;
+  transform: translateY(0);
+  transition:
+    transform 450ms var(--ease-drawer),
+    overlay 450ms allow-discrete,
+    display 450ms allow-discrete;
+}
+.screen:not([open]) {
+  transform: translateY(100%);
+  transition-duration: 280ms;
+}
+@starting-style {
+  .screen[open] {
+    transform: translateY(100%);
+  }
+}
+.screen::backdrop {
+  background: rgb(58 36 23 / 0.5);
+  transition:
+    opacity 300ms ease,
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+}
+.screen:not([open])::backdrop {
+  opacity: 0;
+}
+@starting-style {
+  .screen[open]::backdrop {
+    opacity: 0;
+  }
+}
+.screen__paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--paper);
+}
+.screen__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: max(16px, env(safe-area-inset-top)) 20px 14px;
+  border-bottom: 1px solid var(--paper-line);
+}
+.screen__title {
+  font-size: 36px;
+  font-weight: 800;
+  font-stretch: 78%;
+  line-height: 1;
+}
+.screen__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 20px 24px;
+}
+.screen__foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--paper-line);
+  background: var(--paper);
+}
+.screen__foot .btn {
+  flex: 1;
+  min-height: 56px;
+  padding: 0 16px;
+}
+.screen__hint {
+  margin-top: 12px;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+.screen__clear {
+  margin-top: 10px;
+  min-height: 40px;
+}
+.screen__x {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  z-index: 2;
+  background: var(--paper);
+  box-shadow: 0 8px 18px -10px rgb(30 18 10 / 0.6);
+}
+
+/* The dish */
+.screen__body--dish {
+  padding: 0;
+}
+.dishs__photo {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  background: var(--sand);
+  overflow: hidden;
+}
+.dishs__photo img {
+  object-fit: cover;
+}
+.dishs__photo[data-off] img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.dishs__photo--type {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  color: var(--ink-soft);
+}
+.dishs__svg {
+  width: 72px;
+  height: 72px;
+}
+.dishs__text {
+  padding: 18px 20px 28px;
+}
+.dishs__name {
+  margin-top: 4px;
+  font-size: clamp(34px, 9vw, 46px);
+  font-weight: 800;
+  font-stretch: 78%;
+  line-height: 0.95;
+}
+.dishs__price {
+  margin-top: 8px;
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--stamp-deep);
+}
+.dishs__desc {
+  margin-top: 10px;
+  color: var(--ink-soft);
+  font-size: 16.5px;
+}
+.screen__foot--dish .btn {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* How many */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 56px;
+  border: 2px solid var(--paper-line);
+  border-radius: 999px;
+}
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 100%;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+.stepper button:active {
+  transform: scale(0.88);
+}
+.stepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.stepper output {
+  min-width: 2ch;
+  text-align: center;
+  font: 800 20px/1 var(--font);
+}
+.stepper--sm {
+  height: 42px;
+}
+.stepper--sm button {
+  width: 38px;
+}
+.stepper--sm output {
+  font-size: 16px;
+}
+
+/* The order's lines */
+.olines {
+  margin-top: 6px;
+}
+.oline {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--paper-line);
+}
+.oline__thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--sand);
+  color: var(--ink-soft);
+}
+.oline__thumb img {
+  object-fit: cover;
+}
+.oline__svg {
+  width: 28px;
+  height: 28px;
+}
+.oline__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.oline__name {
+  font-weight: 700;
+  line-height: 1.2;
+}
+.oline__how {
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+.oline__price {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--stamp-deep);
+}
+
+/* ── The dock: how the sent order is doing, above the order bar ── */
+.dock {
+  flex-direction: column;
+  align-items: stretch;
+}
+.dock__row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 10px;
+}
+/* With something in the order, the order bar leads; calling the waiter shrinks to its bell */
+@media (max-width: 760px) {
+  /* Phones: shorter cards and a tighter rail, so a category fits in fewer swipes */
+  .kiosk__main {
+    padding: 12px 10px 150px;
+  }
+  .kiosk__top {
+    min-height: 44px;
+    margin-bottom: 10px;
+  }
+  .kiosk__title {
+    font-size: clamp(26px, 7vw, 34px);
+  }
+  .tiles {
+    gap: 8px;
+  }
+  .tile,
+  .tile__open {
+    border-radius: 14px;
+  }
+  .tile__open {
+    padding-bottom: 10px;
+  }
+  .tile__photo {
+    aspect-ratio: 4 / 3;
+    border-radius: 14px 14px 0 0;
+  }
+  .tile__photo--type {
+    aspect-ratio: 5 / 2;
+  }
+  .tile__svg {
+    width: 30px;
+    height: 30px;
+  }
+  .tile__name {
+    padding: 8px 10px 0;
+    font-size: 14px;
+    line-height: 1.15;
+  }
+  .tile__price {
+    padding: 3px 10px 0;
+    font-size: 14px;
+  }
+  .tile__add {
+    right: 6px;
+    top: calc(75cqw - 44px);
+    width: 38px;
+    height: 38px;
+  }
+  .tile--plain .tile__add {
+    top: calc(40cqw - 44px);
+  }
+  .tile__add svg {
+    width: 16px;
+    height: 16px;
+  }
+  .tile__count {
+    min-width: 26px;
+    height: 26px;
+    font-size: 13px;
+  }
+  .rail {
+    padding: 8px 6px 140px;
+  }
+  .rail__item {
+    min-height: 0;
+    gap: 4px;
+    padding: 8px 2px;
+    font-size: 11.5px;
+  }
+  .rail__item[aria-current="true"]::before {
+    left: -6px;
+    top: 14px;
+    bottom: 14px;
+  }
+  .rail__icon {
+    width: 40px;
+    height: 40px;
+  }
+  .rail__svg {
+    width: 22px;
+    height: 22px;
+  }
+  .dock__row:has(.slip[data-show]) .call {
+    width: 60px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    font-size: 0;
+  }
+}
+.ostatus {
+  pointer-events: auto;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 48px;
+  margin-bottom: 10px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 15px/1.15 var(--font);
+  box-shadow: 0 16px 36px -14px rgb(40 24 14 / 0.6);
+  animation: pop-in 260ms var(--ease-out);
+}
+.ostatus__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--butter);
+  animation: ostatus-pulse 1.4s ease-in-out infinite;
+}
+@keyframes ostatus-pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+.ostatus__table {
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ostatus__label {
+  min-width: 0;
+}
+.ostatus__x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  color: inherit;
+  cursor: pointer;
+}
+.ostatus[data-state="ready"] {
+  background: var(--stamp);
+  color: #fff;
+}
+.ostatus[data-state="ready"] .ostatus__dot {
+  background: #fff;
+  animation: none;
+}
+html.dark .ostatus:not([data-state="ready"]) {
+  background: var(--paper-line);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ostatus__dot {
+    animation: none;
+  }
+}
+
+/* ── Wider screens: a wide rail, more cards per row, sheets as centred panels ── */
+@media (min-width: 761px) {
+  .kiosk {
+    --rail: 228px;
+  }
+  .rail {
+    padding: 22px 14px 140px;
+  }
+  .rail__split {
+    text-align: left;
+    padding-left: 12px;
+  }
+  .rail__item {
+    grid-template-columns: 46px 1fr;
+    justify-items: start;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 8px 10px;
+    font-size: 16px;
+    text-align: left;
+  }
+  .rail__item[aria-current="true"]::before {
+    left: -14px;
+    top: 14px;
+    bottom: 14px;
+  }
+  .rail__icon {
+    width: 46px;
+    height: 46px;
+  }
+  .kiosk__main {
+    padding: 26px clamp(20px, 2.6vw, 40px) 150px;
+  }
+  .kiosk__top {
+    margin-bottom: 22px;
+  }
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 18px;
+  }
+  .tile__name {
+    font-size: 17px;
+  }
+  .screen {
+    margin: auto;
+    width: min(600px, 92vw);
+    height: min(880px, 92svh);
+  }
+  .screen__paper {
+    border-radius: 22px;
+    overflow: hidden;
+  }
+  .screen__head {
+    padding-top: 20px;
+  }
+}
+
+/* ── /pedir: the kiosk as the whole screen ── */
+.app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--table);
+}
+.app__bar {
+  padding: calc(env(safe-area-inset-top) + 4px) calc(var(--frame) + 8px) 6px;
+}
+.app__back {
+  gap: 4px;
+  margin-left: -6px;
+  padding-right: 6px;
+}
+.app__main {
+  min-height: 0;
+  padding-inline: var(--frame);
+}
+.app .kiosk {
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+}
+.app .rail {
+  position: static;
+  height: 100%;
+}
+.app .kiosk__main {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.app__msg {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 24px;
+  background: var(--paper);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  text-align: center;
+}
+
+/* ── Relief: light from above, soft layered shadows, the sheet floating on the table ── */
+.app {
+  --hi: rgb(255 255 255 / 0.75);
+  --hi-soft: rgb(255 255 255 / 0.4);
+  --shade: 58 36 23;
+  --sh-sm: 0 1px 1px rgb(var(--shade) / 0.1), 0 2px 5px -2px rgb(var(--shade) / 0.25);
+  --sh-md: 0 1px 1px rgb(var(--shade) / 0.08), 0 4px 10px -4px rgb(var(--shade) / 0.22), 0 16px 30px -18px rgb(var(--shade) / 0.45);
+  --sh-lg: 0 2px 4px rgb(var(--shade) / 0.1), 0 10px 22px -8px rgb(var(--shade) / 0.35), 0 30px 54px -26px rgb(var(--shade) / 0.6);
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgb(255 255 255 / 0.06), transparent 60%),
+    var(--table);
+}
+html.dark .app {
+  --hi: rgb(255 255 255 / 0.07);
+  --hi-soft: rgb(255 255 255 / 0.04);
+  --shade: 0 0 0;
+}
+
+/* The sheet: rounded all round, lifted off the table */
+.app__main {
+  padding-bottom: calc(var(--frame) + env(safe-area-inset-bottom));
+}
+.app .kiosk,
+.app__msg {
+  border-radius: var(--r-sheet);
+}
+.app .kiosk {
+  box-shadow:
+    inset 0 1px 0 var(--hi),
+    0 1px 0 rgb(0 0 0 / 0.15),
+    0 24px 50px -24px rgb(0 0 0 / 0.55);
+}
+
+/* The rail sits a step below the cards: a soft inner shade along its edge */
+.app .rail {
+  background: linear-gradient(to right, var(--sand), color-mix(in srgb, var(--sand) 88%, #000 12%) 140%);
+  box-shadow:
+    inset -1px 0 0 rgb(var(--shade) / 0.1),
+    inset -14px 0 18px -18px rgb(var(--shade) / 0.5);
+}
+.app .rail__icon {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 70%, #fff 30%), var(--paper));
+  box-shadow: inset 0 1px 0 var(--hi), var(--sh-sm);
+}
+html.dark .app .rail__icon {
+  background: var(--paper);
+}
+.app .rail__item[aria-current="true"] {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 80%, #fff 20%), var(--paper));
+  box-shadow: inset 0 1px 0 var(--hi), var(--sh-md);
+}
+html.dark .app .rail__item[aria-current="true"] {
+  background: var(--paper);
+}
+.app .rail__item[aria-current="true"] .rail__icon {
+  background: linear-gradient(to bottom, #f3dcae, var(--butter));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    inset 0 -2px 0 rgb(var(--shade) / 0.12),
+    var(--sh-sm);
+}
+.app .rail__item[aria-current="true"]::before {
+  box-shadow: 0 0 10px rgb(169 68 31 / 0.45);
+}
+.app .rail__pill {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), var(--sh-md);
+}
+
+/* Search and filter: pressed-in wells that rise when touched */
+.app .kiosk .itool,
+.app .kiosk .search {
+  background: linear-gradient(to bottom, var(--sand), color-mix(in srgb, var(--sand) 92%, #000 8%));
+  box-shadow: inset 0 1px 0 var(--hi-soft), var(--sh-sm);
+}
+.app .kiosk .itool[data-on] {
+  background: linear-gradient(to bottom, #f3dcae, var(--butter));
+}
+
+/* Cards: a hairline edge, light on the top lip, a shadow that deepens on press/hover */
+.app .tile {
+  box-shadow:
+    0 0 0 1px rgb(var(--shade) / 0.06),
+    inset 0 1px 0 var(--hi),
+    var(--sh-md);
+  transition:
+    box-shadow 220ms ease,
+    translate 220ms var(--ease-out);
+}
+.app .tile__photo {
+  isolation: isolate;
+}
+.app .tile__photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 62%, rgb(var(--shade) / 0.18));
+  box-shadow: inset 0 -1px 0 rgb(var(--shade) / 0.08);
+}
+.app .tile__photo--type {
+  background: linear-gradient(to bottom, var(--sand), color-mix(in srgb, var(--sand) 90%, #000 10%));
+}
+.app .tile__photo--type::after {
+  display: none;
+}
+.app .tile[data-in] {
+  box-shadow:
+    0 0 0 2px var(--butter),
+    inset 0 1px 0 var(--hi),
+    var(--sh-md);
+}
+@media (hover: hover) and (pointer: fine) {
+  .app .tile:hover {
+    translate: 0 -3px;
+    box-shadow:
+      0 0 0 1px rgb(var(--shade) / 0.06),
+      inset 0 1px 0 var(--hi),
+      var(--sh-lg);
+  }
+}
+
+/* The +: a raised stamp ringed by the card's colour, so it sits on the photo */
+.app .tile__add {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--stamp) 82%, #fff 18%), var(--stamp) 55%, color-mix(in srgb, var(--stamp) 85%, #000 15%));
+  border: 3px solid var(--card);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 -2px 0 rgb(0 0 0 / 0.12),
+    0 6px 14px -6px rgb(var(--shade) / 0.7);
+}
+.app .tile__add:disabled {
+  background: var(--paper-line);
+  box-shadow: none;
+}
+.app .tile__count {
+  box-shadow: 0 0 0 2px var(--card), 0 6px 14px -8px rgb(30 18 10 / 0.7);
+}
+
+/* The dock: solid, raised buttons */
+.app .slip__bar {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 88%, #fff 12%), var(--ink));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 2px 4px rgb(0 0 0 / 0.15),
+    0 18px 36px -14px rgb(30 18 10 / 0.7);
+}
+.app .call {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--stamp) 85%, #fff 15%), var(--stamp) 60%, color-mix(in srgb, var(--stamp) 88%, #000 12%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 -2px 0 rgb(0 0 0 / 0.12),
+    0 2px 4px rgb(0 0 0 / 0.15),
+    0 18px 36px -14px rgb(30 18 10 / 0.7);
+}
+.app .call[data-cooling] {
+  background: #6b4f3b;
+}
+.app .ostatus {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 18px 36px -14px rgb(30 18 10 / 0.7);
+}
+
+/* Sheets: the dish and the order lift clear of everything */
+.app .screen__paper {
+  box-shadow: inset 0 1px 0 var(--hi), 0 30px 80px -20px rgb(0 0 0 / 0.6);
+}
+/* The stepper: a pressed-in well with raised buttons */
+.app .stepper {
+  padding: 4px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--sand) 70%, var(--paper));
+  box-shadow: inset 0 1px 3px rgb(var(--shade) / 0.22), 0 1px 0 var(--hi);
+}
+.app .stepper button {
+  width: auto;
+  aspect-ratio: 1;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 70%, #fff 30%), var(--paper));
+  box-shadow: inset 0 1px 0 var(--hi), var(--sh-sm);
+}
+html.dark .app .stepper button {
+  background: var(--paper);
+}
+.app .stepper button:disabled {
+  background: transparent;
+  box-shadow: none;
+}
+.app .stepper output {
+  padding-inline: 8px;
+}
+.app .oline__thumb {
+  box-shadow: inset 0 0 0 1px rgb(var(--shade) / 0.08), var(--sh-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app .tile {
+    transition: none;
+  }
+}
+
+/* The dock floats inside the sheet, clear of its rounded corners */
+.app .dock {
+  padding: 0 calc(var(--frame) + 10px) calc(var(--frame) + 10px + env(safe-area-inset-bottom));
+}
+html.dark .app .slip__bar {
+  background: linear-gradient(to bottom, #20150e, #120b06);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--paper-line),
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 18px 36px -14px rgb(0 0 0 / 0.8);
+}
+
+/* ── Sheets rise from the bottom: rounded top, a grab bar, only as tall as they need ── */
+.app {
+  --card: #fffaf2;
+}
+html.dark .app {
+  --card: #33231a;
+}
+.app .screen {
+  margin: auto 0 0;
+  height: auto;
+  max-height: none;
+}
+.app .screen__paper {
+  height: auto;
+  max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 8px);
+  border-radius: 26px 26px 0 0;
+  overflow: hidden;
+}
+.app .screen__paper::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 3;
+  width: 40px;
+  height: 5px;
+  margin-left: -20px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.75);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+}
+.app .screen__paper:not(.dsheet)::before {
+  background: var(--paper-line);
+  box-shadow: none;
+}
+.app .screen__head {
+  padding-top: 24px;
+}
+@media (min-width: 761px) {
+  .app .screen {
+    margin: auto;
+  }
+  .app .screen__paper {
+    max-height: min(880px, 92svh);
+    border-radius: 24px;
+  }
+  .app .screen__paper::before {
+    display: none;
+  }
+}
+
+/* ── The dish ── */
+.dsheet .screen__body:focus {
+  outline: none;
+}
+.dsheet .screen__x {
+  top: 12px;
+  left: auto;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  background: rgb(255 250 242 / 0.88);
+  color: #3a2417;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.55);
+}
+.dsheet .dishs__photo {
+  aspect-ratio: auto;
+  height: clamp(170px, 30dvh, 270px);
+}
+.dsheet .dishs__photo::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 40%;
+  background: linear-gradient(to bottom, transparent, rgb(30 18 10 / 0.22));
+  pointer-events: none;
+}
+.dsheet .dishs__photo--type {
+  height: 120px;
+  background: var(--sand);
+}
+.dsheet .dishs__photo--type::after {
+  display: none;
+}
+.dsheet .dishs__svg {
+  width: 52px;
+  height: 52px;
+}
+.dsheet .dishs__text {
+  padding: 16px 18px 22px;
+}
+.dishs__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+.dsheet .dishs__name {
+  margin: 0;
+  min-width: 0;
+  font-size: clamp(28px, 7.6vw, 38px);
+  text-wrap: balance;
+}
+.dsheet .dishs__price {
+  flex: none;
+  margin: 0;
+  font-size: 21px;
+  white-space: nowrap;
+}
+.dsheet .dishs__desc {
+  margin-top: 8px;
+  font-size: 15.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.dishs__allergens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.dishs__allergens li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  background: var(--sand);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dishs__allergens .allergen__icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* Extras and options: cards and chips you tap, no long list */
+.dpick {
+  min-width: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+}
+.dpick__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--ink-soft);
+  font: 800 12.5px/1.2 var(--font);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.dpick__on {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--stamp);
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.dpick__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.dpick__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.xcard,
+.xchip {
+  position: relative;
+  cursor: pointer;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px rgb(var(--shade, 58 36 23) / 0.12),
+    inset 0 1px 0 var(--hi, transparent),
+    0 2px 6px -3px rgb(var(--shade, 58 36 23) / 0.3);
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 140ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.xcard:active,
+.xchip:active {
+  transform: scale(0.97);
+}
+.xcard {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-height: 60px;
+  padding: 9px 32px 9px 12px;
+  border-radius: 14px;
+}
+.xcard__name {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.xcard__price {
+  color: var(--stamp-deep);
+  font-weight: 700;
+  font-size: 13px;
+}
+.xcard__tick {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--paper-line);
+  color: transparent;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.xcard:has(input:checked) {
+  background: color-mix(in srgb, var(--butter) 30%, var(--card));
+  box-shadow:
+    0 0 0 2px var(--stamp),
+    0 6px 14px -8px rgb(169 68 31 / 0.6);
+}
+.xcard:has(input:checked) .xcard__tick {
+  background: var(--stamp);
+  box-shadow: none;
+  color: #fff;
+}
+.xchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 14.5px;
+}
+.xchip .xcard__tick {
+  position: static;
+  display: none;
+  width: 16px;
+  height: 16px;
+}
+.xchip:has(input:checked) {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 6px 14px -8px rgb(30 18 10 / 0.7);
+}
+.xchip:has(input:checked) .xcard__tick {
+  display: grid;
+  background: var(--butter);
+  color: #3a2417;
+  box-shadow: none;
+}
+.xcard:has(input:focus-visible),
+.xchip:has(input:focus-visible) {
+  outline: 3px solid var(--butter);
+  outline-offset: 2px;
+}
+
+/* The note for the kitchen: folded until wanted */
+.dnote {
+  margin-top: 18px;
+}
+.dnote__sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px 0 14px;
+  border-radius: 999px;
+  background: var(--sand);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 15px;
+  list-style: none;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 var(--hi-soft, transparent);
+}
+.dnote__sum::-webkit-details-marker {
+  display: none;
+}
+.dnote[open] .dnote__sum {
+  background: var(--ink);
+  color: var(--paper);
+}
+.dnote__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--stamp);
+}
+.dnote__field {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 14px;
+  resize: none;
+  font: inherit;
+  font-size: 16px;
+}
+
+/* The foot floats over the list instead of a hard rule */
+.dsheet .screen__foot--dish {
+  position: relative;
+  z-index: 2;
+  border-top: 0;
+  padding-top: 12px;
+  box-shadow: 0 -12px 24px -16px rgb(var(--shade, 58 36 23) / 0.45);
+}
+.dsheet .screen__foot--dish .stepper {
+  height: 54px;
+}
+/* The sheet hugs the bottom; the space above it is the dimmed page (tap to close) */
+.app .screen[open] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+@media (min-width: 761px) {
+  .app .screen[open] {
+    justify-content: center;
+  }
+}
+
+/* ── The dish fits on one phone screen, extras and toppings included ── */
+@media (max-width: 760px) {
+  .app .screen__paper {
+    max-height: calc(100dvh - max(8px, env(safe-area-inset-top)));
+  }
+  .dsheet .dishs__photo {
+    height: clamp(110px, 18dvh, 190px);
+  }
+  .dsheet .screen__x {
+    top: 10px;
+    right: 10px;
+    width: 36px;
+    height: 36px;
+  }
+  .dsheet .dishs__text {
+    padding: 12px 16px 14px;
+  }
+  .dsheet .dishs__name {
+    font-size: clamp(26px, 7vw, 32px);
+  }
+  .dsheet .dishs__price {
+    font-size: 19px;
+  }
+  .dsheet .dishs__desc {
+    margin-top: 4px;
+    font-size: 14.5px;
+    line-height: 1.38;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  .dishs__allergens {
+    margin-top: 8px;
+  }
+  .dishs__allergens li {
+    min-height: 24px;
+    font-size: 12px;
+  }
+  .dpick {
+    margin-top: 12px;
+  }
+  .dpick__title {
+    margin-bottom: 6px;
+    font-size: 11.5px;
+  }
+  .dpick__on {
+    min-width: 18px;
+    height: 18px;
+    font-size: 11px;
+  }
+  .dpick__grid {
+    gap: 6px;
+  }
+  .xcard {
+    gap: 1px;
+    min-height: 46px;
+    padding: 6px 26px 6px 10px;
+    border-radius: 12px;
+  }
+  .xcard__name {
+    font-size: 13.5px;
+    line-height: 1.15;
+  }
+  .xcard__price {
+    font-size: 12.5px;
+  }
+  .xcard__tick {
+    top: 7px;
+    right: 7px;
+    width: 16px;
+    height: 16px;
+  }
+  .dpick__chips {
+    gap: 6px;
+  }
+  .xchip {
+    min-height: 36px;
+    padding: 0 13px;
+    font-size: 14px;
+  }
+  .dnote {
+    margin-top: 12px;
+  }
+  .dnote__sum {
+    min-height: 36px;
+    padding: 0 14px 0 12px;
+    font-size: 14px;
+  }
+  .dsheet .screen__foot--dish {
+    padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+  }
+  .dsheet .screen__foot--dish .stepper {
+    height: 50px;
+  }
+  .dsheet .screen__foot--dish .btn {
+    min-height: 50px;
+  }
+}
+@media (max-width: 760px) {
+  .dsheet .dishs__photo {
+    height: clamp(96px, 15dvh, 180px);
+  }
+  .dsheet .dishs__text {
+    padding-top: 10px;
+  }
+  .dnote {
+    margin-top: 10px;
+  }
+}
+
+/* "More": its backing is the rail itself, faded in from above and running to the rail's
+   visible foot, so nothing shows through underneath and no lighter box shows */
+.rail {
+  --rail-pad: 8px;
+  --rail-bg: var(--sand);
+  --rail-shadow: none;
+}
+@media (max-width: 760px) {
+  .rail {
+    --rail-pad: 6px;
+  }
+}
+@media (min-width: 761px) {
+  .rail {
+    --rail-pad: 14px;
+  }
+}
+.app .rail {
+  --rail-bg: linear-gradient(to right, var(--sand), color-mix(in srgb, var(--sand) 88%, #000 12%) 140%);
+  --rail-shadow: inset -1px 0 0 rgb(var(--shade) / 0.1), inset -14px 0 18px -18px rgb(var(--shade) / 0.5);
+  background: var(--rail-bg);
+  box-shadow: var(--rail-shadow);
+}
+.rail__more {
+  padding: 34px 0 10px;
+  background: none;
+}
+.rail__more::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--rail-pad));
+  z-index: -1;
+  background: var(--rail-bg);
+  box-shadow: var(--rail-shadow);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 55%);
+  mask-image: linear-gradient(to bottom, transparent, #000 55%);
+  pointer-events: none;
+}
+.dnote__field {
+  scroll-margin-bottom: 14px;
+}
+/* The close button rides on the photo and scrolls away with it, never over the price */
+.dsheet .screen__body {
+  position: relative;
+}
+
+/* Ingredients: one row each, with it or without it */
+.dpick__hint {
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.8;
+}
+.ilist {
+  display: grid;
+  margin: 0;
+  padding: 4px 12px;
+  list-style: none;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px rgb(var(--shade, 58 36 23) / 0.12),
+    inset 0 1px 0 var(--hi, transparent),
+    0 2px 6px -3px rgb(var(--shade, 58 36 23) / 0.3);
+}
+.irow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 6px 0;
+}
+.ilist > li + li {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.irow__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 14.5px;
+  line-height: 1.2;
+  transition: color 180ms ease, opacity 180ms ease;
+}
+.irow[data-out] .irow__name {
+  color: var(--ink-soft);
+  opacity: 0.7;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--stamp) 70%, transparent);
+  text-decoration-thickness: 1.5px;
+}
+@media (max-width: 760px) {
+  .irow__name {
+    font-size: 14px;
+  }
+}
+
+.irow {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The switch: on (the ingredient goes in) sits raised on a warm track; off drops to a plain one */
+.iswitch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--stamp) 88%, #fff), var(--stamp));
+  box-shadow: inset 0 1px 3px rgb(30 18 10 / 0.3);
+  transition: background 200ms ease;
+}
+.iswitch__knob {
+  position: absolute;
+  top: 3px;
+  left: 25px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #fffaf2;
+  color: var(--stamp);
+  box-shadow: 0 2px 5px -1px rgb(30 18 10 / 0.45);
+  transition:
+    left 220ms var(--ease-out),
+    color 200ms ease;
+}
+.irow[data-out] .iswitch {
+  background: color-mix(in srgb, var(--ink) 14%, var(--paper));
+}
+.irow[data-out] .iswitch__knob {
+  left: 3px;
+  color: var(--ink-soft);
+}
+.irow:has(input:focus-visible) .iswitch {
+  outline: 3px solid var(--butter);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .iswitch__knob {
+    transition: none;
+  }
+}
+/* "Scroll for more": floats over the add bar while the sheet has more below */
+.dsheet .screen__foot--dish::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100% 0;
+  height: 56px;
+  background: linear-gradient(to bottom, transparent, var(--paper) 85%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+.dmore {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 13px/1 var(--font);
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -8px rgb(30 18 10 / 0.75);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 220ms ease,
+    transform 260ms var(--ease-out);
+}
+.dmore svg {
+  animation: dmore-bob 1.4s ease-in-out infinite;
+}
+@keyframes dmore-bob {
+  50% {
+    transform: translateY(3px);
+  }
+}
+.screen__foot--dish[data-more]::before,
+.screen__foot--dish[data-more] .dmore {
+  opacity: 1;
+}
+.screen__foot--dish[data-more] .dmore {
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dmore svg {
+    animation: none;
+  }
+}
