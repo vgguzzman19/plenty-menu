@@ -749,7 +749,7 @@ function OrdersTab({ calls, log, isAdmin, clockOffsetMs }: { calls: TableCall[];
                   )}
                   {c.kitchen?.pending > 0 ? (
                     <span className="font-sans text-[10px] font-bold uppercase tracking-wide text-brand-brown bg-brand-honey/40 px-2 py-1 rounded-full">
-                      En cocina
+                      Preparando en cocina
                     </span>
                   ) : c.kitchen?.ready > 0 ? (
                     <span className="font-sans text-[10px] font-bold uppercase tracking-wide text-white bg-emerald-500 px-2 py-1 rounded-full animate-pulse">
