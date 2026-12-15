@@ -344,12 +344,35 @@ function mapTicket(row: any): KitchenTicket {
   };
 }
 
+// Several people at one table often order seconds apart: while that table's
+// ticket is still cooking and recent, the new dishes join it instead of making
+// a second card for the kitchen.
 export async function createKitchenTicket(callId: number, tableNumber: number, items: TableCallItem[]): Promise<KitchenTicket> {
-  const { rows } = await pool.query(
-    "INSERT INTO kitchen_tickets (call_id, table_number, items) VALUES ($1, $2, $3) RETURNING *",
-    [callId, tableNumber, JSON.stringify(items)]
-  );
-  return mapTicket(rows[0]);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows: open } = await client.query(
+      "SELECT * FROM kitchen_tickets WHERE table_number = $1 AND done_at IS NULL AND created_at > now() - interval '5 minutes' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+      [tableNumber]
+    );
+    const { rows } = open[0]
+      ? await client.query("UPDATE kitchen_tickets SET items = $2 WHERE id = $1 RETURNING *", [
+          open[0].id,
+          JSON.stringify(mergeLines([...mapTicket(open[0]).items, ...items])),
+        ])
+      : await client.query("INSERT INTO kitchen_tickets (call_id, table_number, items) VALUES ($1, $2, $3) RETURNING *", [
+          callId,
+          tableNumber,
+          JSON.stringify(items),
+        ]);
+    await client.query("COMMIT");
+    return mapTicket(rows[0]);
+  } catch (e) {
+    await client.query("ROLLBACK");
+    throw e;
+  } finally {
+    client.release();
+  }
 }
 
 // What the kitchen has to cook (oldest first), and the last ones it sent out,

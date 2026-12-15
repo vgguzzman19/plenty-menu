@@ -478,7 +478,8 @@ function KitchenTab() {
     const source = new EventSource("/api/events");
     source.addEventListener("kitchen_ticket", (e) => {
       const ticket = JSON.parse(e.data) as KitchenTicket;
-      setOpen(prev => (prev.some(t => t.id === ticket.id) ? prev : [...prev, ticket]));
+      // Same table ordering again seconds later: its card grows instead of a new one
+      setOpen(prev => (prev.some(t => t.id === ticket.id) ? prev.map(t => (t.id === ticket.id ? ticket : t)) : [...prev, ticket]));
       setFresh(prev => new Set(prev).add(ticket.id));
       setTimeout(() => setFresh(prev => { const n = new Set(prev); n.delete(ticket.id); return n; }), 8000);
       chime("new");
